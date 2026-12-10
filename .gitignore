@@ -1,0 +1,21 @@
+# runtime output
+var/
+.env
+*.log
+
+# python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# os noise
+.DS_Store
+Thumbs.db
+
+# node (only if you add a JS tool later)
+node_modules/
+
+# 实拍素材不要进仓库：把真实 clips 放在 var/footage/ 或客户自己的对象存储，
+# 再用 manifest 里的绝对路径 / R2 地址引用。examples 下的占位片段要保留，
+# 这样新人 clone 下来就能跑通整条流水线。

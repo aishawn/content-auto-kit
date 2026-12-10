@@ -1,0 +1,52 @@
+# content-auto-kit — 单机部署
+#
+# 用法（在仓库根目录）：
+#   docker compose -f deploy/docker-compose.yml up -d
+#
+# 说明：
+# - kit 自带 ffmpeg，镜像里已装好，不需要宿主机装。
+# - n8n 单独起，只做定时/通知；它的许可边界见 workflows/n8n/README.md。
+# - 生产环境请把 8787 放到带鉴权的反向代理后面，不要直接暴露公网。
+
+services:
+  kit:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+    container_name: content-auto-kit
+    ports:
+      - "127.0.0.1:8787:8787"
+    environment:
+      CONTENT_KIT_PROVIDER: ${CONTENT_KIT_PROVIDER:-mock}
+      ADVIDAI_HOST: ${ADVIDAI_HOST:-}
+      ADVIDAI_API_KEY: ${ADVIDAI_API_KEY:-}
+      LLM_BASE_URL: ${LLM_BASE_URL:-}
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      LLM_MODEL: ${LLM_MODEL:-deepseek-chat}
+    volumes:
+      - kit-data:/data
+      - ../clients:/app/clients:ro
+      - ../examples:/app/examples:ro
+    restart: unless-stopped
+
+  n8n:
+    image: docker.n8n.io/n8nio/n8n:latest
+    container_name: content-auto-n8n
+    ports:
+      - "127.0.0.1:5678:5678"
+    environment:
+      N8N_HOST: localhost
+      N8N_PORT: 5678
+      N8N_PROTOCOL: http
+      GENERIC_TIMEZONE: Asia/Shanghai
+      # 单机自用关掉遥测和版本检查，减少外部请求
+      N8N_DIAGNOSTICS_ENABLED: "false"
+      N8N_VERSION_NOTIFICATIONS_ENABLED: "false"
+    volumes:
+      - n8n-data:/home/node/.n8n
+      - ../workflows/n8n:/workflows:ro
+    restart: unless-stopped
+
+volumes:
+  kit-data:
+  n8n-data:

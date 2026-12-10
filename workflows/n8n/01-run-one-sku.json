@@ -1,0 +1,109 @@
+{
+  "name": "01 — Run one SKU (manual)",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "a1000000-0000-4000-8000-000000000001",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [-360, 0]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "m1",
+              "name": "manifest",
+              "value": "examples/neelpure-crystal-award/sku.json",
+              "type": "string"
+            },
+            {
+              "id": "m2",
+              "name": "mode",
+              "value": "mock",
+              "type": "string"
+            },
+            {
+              "id": "m3",
+              "name": "renderVideo",
+              "value": false,
+              "type": "boolean"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "a1000000-0000-4000-8000-000000000002",
+      "name": "Run parameters",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [-140, 0]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://127.0.0.1:8787/api/run",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ manifest: $json.manifest, mode: $json.mode, render_video: $json.renderVideo }) }}",
+        "options": {
+          "timeout": 900000
+        }
+      },
+      "id": "a1000000-0000-4000-8000-000000000003",
+      "name": "Content Kit run",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [100, 0]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "r1",
+              "name": "runId",
+              "value": "={{ $json.run_id }}",
+              "type": "string"
+            },
+            {
+              "id": "r2",
+              "name": "inserted",
+              "value": "={{ $json.inserted }}",
+              "type": "number"
+            },
+            {
+              "id": "r3",
+              "name": "warnings",
+              "value": "={{ $json.warnings }}",
+              "type": "array"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "a1000000-0000-4000-8000-000000000004",
+      "name": "Run result",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [340, 0]
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [[{ "node": "Run parameters", "type": "main", "index": 0 }]]
+    },
+    "Run parameters": {
+      "main": [[{ "node": "Content Kit run", "type": "main", "index": 0 }]]
+    },
+    "Content Kit run": {
+      "main": [[{ "node": "Run result", "type": "main", "index": 0 }]]
+    }
+  },
+  "settings": { "executionOrder": "v1" },
+  "pinData": {},
+  "active": false,
+  "tags": []
+}

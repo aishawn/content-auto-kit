@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Content Auto Kit · 审核台</title>
+    <style>
+      :root {
+        --bg: #f6f7f9;
+        --panel: #ffffff;
+        --line: #e2e6ec;
+        --text: #1d2430;
+        --muted: #6b7484;
+        --accent: #2f6df6;
+        --ok: #1f9254;
+        --warn: #b45309;
+        --bad: #b42318;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--text);
+        font: 14px/1.55 -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif;
+      }
+      header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        padding: 18px 24px;
+        background: var(--panel);
+        border-bottom: 1px solid var(--line);
+      }
+      header h1 { margin: 0; font-size: 16px; font-weight: 600; }
+      header .sub { color: var(--muted); font-size: 12px; }
+      main { padding: 20px 24px 60px; max-width: 1280px; margin: 0 auto; }
+      .panel {
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        padding: 16px;
+        margin-bottom: 18px;
+      }
+      .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+      label { color: var(--muted); font-size: 12px; }
+      input[type="text"], select {
+        padding: 7px 9px;
+        border: 1px solid var(--line);
+        border-radius: 7px;
+        font: inherit;
+        background: #fff;
+        color: var(--text);
+      }
+      input[type="text"] { min-width: 340px; }
+      button {
+        padding: 7px 13px;
+        border: 1px solid var(--line);
+        border-radius: 7px;
+        background: #fff;
+        color: var(--text);
+        font: inherit;
+        cursor: pointer;
+      }
+      button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+      button.ok { color: var(--ok); border-color: #bfe3cd; }
+      button.bad { color: var(--bad); border-color: #f0c4bf; }
+      button:disabled { opacity: 0.55; cursor: default; }
+      .hint { color: var(--muted); font-size: 12px; }
+      #runOut { white-space: pre-wrap; font-family: ui-monospace, Consolas, monospace; font-size: 12px; }
+      table { width: 100%; border-collapse: collapse; }
+      th, td { text-align: left; padding: 9px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+      th { font-size: 12px; color: var(--muted); font-weight: 600; }
+      td.title { max-width: 420px; }
+      .chip {
+        display: inline-block;
+        padding: 2px 8px;
+        border-radius: 999px;
+        font-size: 11px;
+        border: 1px solid var(--line);
+        background: #fafbfc;
+        white-space: nowrap;
+      }
+      .chip.approved { color: var(--ok); border-color: #bfe3cd; background: #f2fbf6; }
+      .chip.rejected { color: var(--bad); border-color: #f0c4bf; background: #fdf4f3; }
+      .chip.ready_for_review { color: var(--warn); border-color: #f0dcb9; background: #fffaf1; }
+      .body-preview { color: var(--muted); font-size: 12px; margin-top: 4px; white-space: pre-wrap; }
+      .empty { padding: 28px; text-align: center; color: var(--muted); }
+      a { color: var(--accent); }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div>
+        <h1>Content Auto Kit · 审核台</h1>
+        <div class="sub">n8n / ComfyUI / 模型 API 负责干活，这里只负责人工判断</div>
+      </div>
+      <div class="row">
+        <a href="/api/export.csv">导出 CSV</a>
+      </div>
+    </header>
+
+    <main>
+      <section class="panel">
+        <div class="row">
+          <label for="manifest">SKU manifest</label>
+          <input id="manifest" type="text" value="examples/neelpure-crystal-award/sku.json" />
+          <label for="mode">模式</label>
+          <select id="mode">
+            <option value="mock">mock（不花钱）</option>
+            <option value="auto">auto（有密钥就调真实 API）</option>
+          </select>
+          <label><input id="render" type="checkbox" /> 渲染视频（需 ffmpeg）</label>
+          <button id="runBtn" class="primary">运行</button>
+        </div>
+        <div class="hint">运行会写入内容表并置为待审核；失败不会留下半条脏数据。</div>
+        <div id="runOut"></div>
+      </section>
+
+      <section class="panel">
+        <div class="row" style="justify-content: space-between">
+          <div class="row">
+            <label for="status">筛选</label>
+            <select id="status">
+              <option value="">全部</option>
+              <option value="ready_for_review">待审核</option>
+              <option value="approved">已通过</option>
+              <option value="rejected">已退回</option>
+              <option value="draft">草稿</option>
+            </select>
+            <input id="sku" type="text" placeholder="按 SKU 过滤" style="min-width: 180px" />
+            <button id="refresh">刷新</button>
+          </div>
+          <div class="hint" id="count"></div>
+        </div>
+      </section>
+
+      <section class="panel" style="padding: 0">
+        <table>
+          <thead>
+            <tr>
+              <th style="width: 132px">状态</th>
+              <th style="width: 64px">类型</th>
+              <th style="width: 92px">平台</th>
+              <th>内容</th>
+              <th style="width: 120px">素材</th>
+              <th style="width: 150px">操作</th>
+            </tr>
+          </thead>
+          <tbody id="rows"></tbody>
+        </table>
+        <div id="empty" class="empty" hidden>还没有内容。先运行一个 manifest。</div>
+      </section>
+    </main>
+
+    <script>
+      const $ = (id) => document.getElementById(id);
+      const esc = (value) =>
+        String(value ?? '').replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+
+      async function load() {
+        const params = new URLSearchParams();
+        if ($('status').value) params.set('status', $('status').value);
+        if ($('sku').value.trim()) params.set('sku', $('sku').value.trim());
+        const res = await fetch('/api/items?' + params.toString());
+        const data = await res.json();
+        const items = data.items || [];
+        $('count').textContent = items.length + ' 条';
+        $('empty').hidden = items.length > 0;
+
+        $('rows').innerHTML = items
+          .map((item) => {
+            const media = item.media_path
+              ? `<a href="/media?path=${encodeURIComponent(item.media_path)}" target="_blank">打开</a>`
+              : '—';
+            const preview = (item.body || item.hashtags || '').slice(0, 220);
+            return `<tr>
+              <td><span class="chip ${esc(item.status)}">${esc(item.status)}</span></td>
+              <td>${esc(item.kind)}</td>
+              <td>${esc(item.platform)}</td>
+              <td class="title"><strong>${esc(item.title || item.sku)}</strong>
+                <div class="body-preview">${esc(preview)}</div>
+                <div class="hint">${esc(item.provider)} / ${esc(item.model)} · run ${esc(item.run_id)}</div>
+              </td>
+              <td>${media}</td>
+              <td>
+                <button class="ok" data-id="${esc(item.id)}" data-status="approved">通过</button>
+                <button class="bad" data-id="${esc(item.id)}" data-status="rejected">退回</button>
+              </td>
+            </tr>`;
+          })
+          .join('');
+      }
+
+      $('rows').addEventListener('click', async (event) => {
+        const btn = event.target.closest('button[data-id]');
+        if (!btn) return;
+        btn.disabled = true;
+        await fetch(`/api/items/${btn.dataset.id}/status`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ status: btn.dataset.status }),
+        });
+        await load();
+      });
+
+      $('runBtn').addEventListener('click', async () => {
+        const out = $('runOut');
+        out.textContent = '运行中…（视频渲染可能需要几分钟）';
+        $('runBtn').disabled = true;
+        try {
+          const res = await fetch('/api/run', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              manifest: $('manifest').value.trim(),
+              mode: $('mode').value,
+              render_video: $('render').checked,
+            }),
+          });
+          const data = await res.json();
+          out.textContent = data.ok
+            ? `完成：run ${data.run_id}，写入 ${data.inserted} 条\n${JSON.stringify(data.stats, null, 2)}` +
+              (data.warnings?.length ? `\n\n警告：\n- ${data.warnings.join('\n- ')}` : '')
+            : `失败：${data.error}`;
+        } catch (error) {
+          out.textContent = '请求失败：' + error;
+        } finally {
+          $('runBtn').disabled = false;
+          await load();
+        }
+      });
+
+      $('refresh').addEventListener('click', load);
+      $('status').addEventListener('change', load);
+      load();
+    </script>
+  </body>
+</html>

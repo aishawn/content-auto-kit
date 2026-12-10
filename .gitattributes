@@ -1,0 +1,9 @@
+# Keep the repo LF on every platform; Windows editors keep CRLF locally.
+* text=auto eol=lf
+
+*.mp4 binary
+*.mov binary
+*.png binary
+*.jpg binary
+*.webp binary
+*.svg text eol=lf

@@ -1,0 +1,89 @@
+{
+  "name": "03 — Daily pending review reminder",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [{ "field": "days", "daysInterval": 1, "triggerAtHour": 9, "triggerAtMinute": 30 }]
+        }
+      },
+      "id": "c3000000-0000-4000-8000-000000000001",
+      "name": "Every day 09:30",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [-360, 0]
+    },
+    {
+      "parameters": {
+        "url": "http://127.0.0.1:8787/api/items",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [{ "name": "status", "value": "ready_for_review" }]
+        },
+        "options": {}
+      },
+      "id": "c3000000-0000-4000-8000-000000000002",
+      "name": "Fetch pending items",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [-120, 0]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "p1",
+              "name": "pendingCount",
+              "value": "={{ ($json.items || []).length }}",
+              "type": "number"
+            },
+            {
+              "id": "p2",
+              "name": "message",
+              "value": "={{ ($json.items || []).length === 0 ? 'No content waiting for review.' : ($json.items.length + ' items waiting for review in content-auto-kit.') }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "c3000000-0000-4000-8000-000000000003",
+      "name": "Summarise",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [120, 0]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://example.invalid/replace-with-your-notifier",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ text: $json.message }) }}",
+        "options": {}
+      },
+      "id": "c3000000-0000-4000-8000-000000000004",
+      "name": "Notify (configure me)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [360, 0],
+      "disabled": true
+    }
+  ],
+  "connections": {
+    "Every day 09:30": {
+      "main": [[{ "node": "Fetch pending items", "type": "main", "index": 0 }]]
+    },
+    "Fetch pending items": {
+      "main": [[{ "node": "Summarise", "type": "main", "index": 0 }]]
+    },
+    "Summarise": {
+      "main": [[{ "node": "Notify (configure me)", "type": "main", "index": 0 }]]
+    }
+  },
+  "settings": { "executionOrder": "v1" },
+  "pinData": {},
+  "active": false,
+  "tags": []
+}

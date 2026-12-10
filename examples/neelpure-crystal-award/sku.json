@@ -1,0 +1,37 @@
+{
+  "client": "neelpure",
+  "sku": "NP-AWARD-001",
+  "product": {
+    "name": "Crystal Recognition Award with Walnut Base",
+    "category": "corporate award",
+    "material": "optical crystal, solid walnut base",
+    "description": "A 20cm optical crystal block on a solid walnut base, laser-engraved to order with the recipient name, title and date.",
+    "features": [
+      "laser engraving inside the crystal, not printed on the surface",
+      "solid walnut base with hidden felt pad",
+      "ships in a rigid gift box with foam insert",
+      "engraving proof sent before production"
+    ],
+    "price": "89-149",
+    "currency": "USD",
+    "customization": "laser-engraved name, title, date and optional company mark",
+    "target_audience": "HR, admin and event planners in the US and EU buying retirement, milestone and service awards",
+    "images": [],
+    "videos": [],
+    "sensitive_marks": ["client company logo on the base", "recipient full name"]
+  },
+  "assets": [
+    { "path": "clips/shot-01.mp4", "role": "footage", "caption": "The engraving is cut, not printed.", "sort_order": 1 },
+    { "path": "clips/shot-02.mp4", "role": "footage", "caption": "Laser cut inside the crystal.", "sort_order": 2 },
+    { "path": "clips/shot-03.mp4", "role": "footage", "caption": "The walnut base, hand finished.", "sort_order": 3 },
+    { "path": "clips/shot-04.mp4", "role": "footage", "caption": "Proof sent before production.", "sort_order": 4 },
+    { "path": "clips/shot-05.mp4", "role": "footage", "caption": "Packed in a rigid gift box.", "sort_order": 5 },
+    { "path": "clips/shot-06.mp4", "role": "footage", "caption": "Made to order, not mass produced.", "sort_order": 6 },
+    { "path": "clips/shot-07.mp4", "role": "footage", "caption": "A desk piece, not a shelf piece.", "sort_order": 7 },
+    { "path": "clips/shot-08.mp4", "role": "footage", "caption": "Send us the occasion.", "sort_order": 8 }
+  ],
+  "platforms": ["facebook", "instagram", "tiktok"],
+  "target_video_seconds": 18,
+  "shot_seconds": 3,
+  "video_count": 3
+}
