@@ -69,7 +69,7 @@ cp .env.example .env     # 填 ADVIDAI_HOST/KEY 或 LLM_BASE_URL/KEY
 python -m pipelines.cli run --manifest ... --mode auto --render-video
 ```
 
-详见 [安装](docs/installation.md) · [运维](docs/operations.md) · [排错](docs/troubleshooting.md)。
+详见 [安装](docs/installation.md) · [运维](docs/operations.md) · [排错](docs/troubleshooting.md) · [交接](docs/handoff.md) · [后续建议](docs/next-steps.md)。
 
 ## 目录
 
