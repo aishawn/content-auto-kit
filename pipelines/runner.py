@@ -14,6 +14,7 @@ from pipelines.client_context import load_client_context
 from pipelines.config import KitError, Settings, ensure_dirs, settings as load_settings
 from pipelines.manifest import SkuManifest, load_manifest, missing_assets
 from pipelines.providers import build_copy_provider, build_image_provider, resolve_mode
+from pipelines.services.backend_media import BackendMediaClient, Voiceover
 from pipelines.steps.copy import generate_copy_items
 from pipelines.steps.scenes import generate_scene_items
 from pipelines.steps.video_plan import plan_videos
@@ -32,6 +33,7 @@ def run_pipeline(
     mode: str | None = None,
     skip: str | None = None,
     render_video: bool = False,
+    voiceover: bool = False,
     s: Settings | None = None,
 ) -> dict:
     settings = s or load_settings()
@@ -83,6 +85,35 @@ def run_pipeline(
             stats["copy"] = 0
 
     video_stats = {"planned": 0, "rendered": 0}
+    voice: Voiceover | None = None
+    if voiceover and "video" not in skips:
+        # Reuse: backend_media already owns TTS + subtitle timing. Asking it for
+        # the voiceover first also means the voice pace drives the cut length,
+        # instead of guessing a duration and hoping the audio fits.
+        if not settings.has_backend_media:
+            raise KitError(
+                "--voiceover needs BACKEND_MEDIA_BASE_URL (the AdVidAI FastAPI service). "
+                "Start it and set the env var, or drop the flag to use shot captions only."
+            )
+        if not manifest.voiceover_text:
+            raise KitError("--voiceover needs 'voiceover_text' in the manifest (English, ~45 words for 18s).")
+        try:
+            voice = BackendMediaClient(settings.backend_media_base_url).tts(
+                manifest.voiceover_text,
+                voice=manifest.voiceover_voice or None,
+                language=manifest.voiceover_language,
+                out_dir=settings.assets_dir / manifest.client / manifest.sku / run_id / "audio",
+            )
+            if voice.duration > 0:
+                manifest.target_video_seconds = voice.duration
+            video_stats["voiceover"] = {
+                "duration": round(voice.duration, 2),
+                "voice": voice.voice,
+                "provider": voice.provider,
+            }
+        except KitError as exc:
+            warnings.append(f"voiceover failed, falling back to shot captions: {exc}")
+
     if "video" not in skips:
         try:
             edls = plan_videos(manifest, settings, run_id)
@@ -95,10 +126,13 @@ def run_pipeline(
                 if render_video:
                     try:
                         rendered = render_edl(
-                            edl, output_path=out_dir / f"{manifest.sku}-v{edl.index}.mp4", settings=settings
+                            edl,
+                            output_path=out_dir / f"{manifest.sku}-v{edl.index}.mp4",
+                            settings=settings,
+                            voiceover=voice,
                         )
                         media_path = rendered
-                        note = "rendered"
+                        note = "rendered + voiceover" if (voice and voice.audio_path) else "rendered"
                         video_stats["rendered"] += 1
                     except KitError as exc:
                         warnings.append(f"video {edl.index} render failed: {exc}")

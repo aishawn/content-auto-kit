@@ -120,16 +120,41 @@ docs/                 安装 / 运维 / 排错
 所以 n8n 只负责"什么时候跑、失败了重试、跑完通知"，判断逻辑全在 `pipelines/`。
 细节见 [workflows/n8n/README.md](workflows/n8n/README.md)。
 
-## 与现有 AdVidAI 项目的关系
+## 测试
 
-不复制它的代码，只复用它的能力：
+零依赖，标准库 unittest：
 
-- `pipelines/providers/advidai.py` 调 `POST /api/actions/ai.image.generate_and_wait`
-  （已有 image-to-image、aspectRatio、2k/4k）。
-- 视频合成的 ffmpeg 逻辑参考 AdVidAI `backend_media`，但这里独立实现，
-  因为要改掉"每段截 5 秒 + 随机循环"的行为（见三条硬规则）。
+```bash
+python -m unittest discover -s tests -v
+```
 
-这样两边可以各自演进：kit 换 provider 不影响 AdVidAI，AdVidAI 升级能力 kit 自动受益。
+12 个用例覆盖两处最容易悄悄坏掉的地方：
+
+- **EDL 规则**：镜头不重复、三条片不相同、时长/节奏上下限、素材不足必须报错而不是循环复用。
+- **backend_media 适配器**：对着一个本地桩服务验证 base64 音频解码、SRT 生成、语音参数透传、服务不可达时的可读报错。
+
+## 与现有 AdVidAI 项目的关系：调用，不复制
+
+不 fork 那个 Next.js 应用，但**它的服务能力全部复用**。判据是"这段能力是否有状态、是否已经有稳定接口"：
+
+| AdVidAI 里已有的 | 复用方式 | 为什么不是复制 |
+|---|---|---|
+| 图片生成（image-to-image / 2k-4k） | [providers/advidai.py](pipelines/providers/advidai.py) 调 `POST /api/actions/ai.image.generate_and_wait` | provider 适配器一换就走，复制过来只会多一份要同步的模型列表 |
+| 英文配音 + 字级字幕（edge-tts / Azure） | [services/backend_media.py](pipelines/services/backend_media.py) 调 `POST /api/media/tts`，拿回音频 + 对齐好的 SRT | TTS 的语音清单、限速、失败重试都在服务端，复制等于重写一遍 |
+| 字幕排版 | 同上 `/api/media/subtitles`（不想配音、只要字卡时） | 同上 |
+| 素材搜索（Pexels/Pixabay） | 调 `/api/materials/search`（需要 B-roll 时再接） | 已有的成对逻辑 |
+| 视频合成 | **不复用**，kit 自己排 EDL 再渲染 | backend_media 的 compose 会把每段截到 5s 再随机循环凑时长，正是我们要去掉的行为 |
+
+用法：
+
+```bash
+# .env 里设 BACKEND_MEDIA_BASE_URL，然后
+python -m pipelines.cli run --manifest ... --mode auto --render-video --voiceover
+```
+
+加了 `--voiceover` 之后流程变成：先要配音 → 用配音时长决定成片长度 → 按 EDL 有序剪辑 → 压入对齐好的字幕 → 混音。配音拿不到时会自动退回"用分镜文案当字幕"，不会中断整个 run。
+
+这样两边可以各自演进：kit 换 provider 不影响 AdVidAI，AdVidAI 升级配音模型 kit 自动受益。
 
 ## 两种交付方式
 

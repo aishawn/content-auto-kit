@@ -44,6 +44,13 @@ def cmd_doctor(_: argparse.Namespace) -> int:
     print(f"provider mode    {s.provider_mode}")
     print(f"advidai          {'configured' if s.has_advidai else 'not configured'}")
     print(f"llm              {s.llm_base_url or 'not configured'} / {s.llm_model if s.has_llm else '-'}")
+    if s.has_backend_media:
+        from pipelines.services.backend_media import BackendMediaClient
+
+        reachable = BackendMediaClient(s.backend_media_base_url).health()
+        print(f"backend_media    {s.backend_media_base_url} ({'reachable' if reachable else 'UNREACHABLE'})")
+    else:
+        print("backend_media    not configured (voiceover/captions fall back to shot text)")
     print(f"db               {s.db_path}")
 
     try:
@@ -74,6 +81,7 @@ def cmd_run(args: argparse.Namespace) -> int:
         mode=args.mode,
         skip=args.skip,
         render_video=args.render_video,
+        voiceover=args.voiceover,
     )
     print(f"run      {result['run_id']}")
     print(f"client   {result['client']} / {result['sku']}   mode={result['mode']}")
@@ -142,6 +150,11 @@ def build_parser() -> argparse.ArgumentParser:
     run.add_argument("--mode", choices=["auto", "mock", "llm", "advidai"], default=None)
     run.add_argument("--skip", default="", help="comma list: scenes,copy,video")
     run.add_argument("--render-video", action="store_true", help="also encode videos with ffmpeg")
+    run.add_argument(
+        "--voiceover",
+        action="store_true",
+        help="synthesize English voiceover via backend_media and burn its aligned captions",
+    )
     run.set_defaults(func=cmd_run)
 
     lst = sub.add_parser("list", help="list content rows")

@@ -71,6 +71,9 @@ class SkuManifest:
     target_video_seconds: float = 24.0
     shot_seconds: float = 3.0
     video_count: int = 3
+    voiceover_text: str = ""
+    voiceover_voice: str = ""
+    voiceover_language: str = "en"
     source_path: Path | None = None
     base_dir: Path | None = None
 
@@ -147,6 +150,9 @@ def load_manifest(path: str | Path) -> SkuManifest:
         target_video_seconds=float(raw.get("target_video_seconds", 24)),
         shot_seconds=float(raw.get("shot_seconds", 3)),
         video_count=int(raw.get("video_count", 3)),
+        voiceover_text=str(raw.get("voiceover_text", "")).strip(),
+        voiceover_voice=str(raw.get("voiceover_voice", "")).strip(),
+        voiceover_language=str(raw.get("voiceover_language", "en")).strip() or "en",
         source_path=manifest_path,
         base_dir=base_dir,
     )

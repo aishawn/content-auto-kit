@@ -94,6 +94,32 @@ python -m pipelines.cli run --manifest examples/neelpure-crystal-award/sku.json 
 
 `auto` 的逻辑：有密钥走真实 API，缺密钥自动退回 mock，不会中途炸。
 
+## 复用 backend_media（英文配音 + 对齐字幕）
+
+这是"不复制 AdVidAI 代码"的关键一步：直接调它已有的服务，不重写 TTS。
+
+```bash
+# 在 ads/v1 仓库里起 backend_media
+cd backend_media && uvicorn app:app --host 127.0.0.1 --port 8801
+```
+
+然后 `.env`：
+
+```text
+BACKEND_MEDIA_BASE_URL=http://127.0.0.1:8801
+```
+
+验证与使用：
+
+```bash
+python -m pipelines.cli doctor      # 会显示 backend_media reachable
+python -m pipelines.cli run --manifest examples/neelpure-crystal-award/sku.json \
+  --mode auto --render-video --voiceover
+```
+
+manifest 里需要 `voiceover_text`（英文，18 秒约 45 词）。
+配音拿不到时不会中断，会自动退回"用分镜文案当字幕"。
+
 ## Docker
 
 ```bash

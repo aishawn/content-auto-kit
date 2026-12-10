@@ -33,5 +33,8 @@
   "platforms": ["facebook", "instagram", "tiktok"],
   "target_video_seconds": 18,
   "shot_seconds": 3,
-  "video_count": 3
+  "video_count": 3,
+  "voiceover_text": "The engraving is cut inside the crystal, not printed on it. Send us the name and the occasion, we send a proof before anything is cut. Solid walnut base, rigid gift box. Made to order.",
+  "voiceover_voice": "",
+  "voiceover_language": "en"
 }

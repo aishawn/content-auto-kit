@@ -59,6 +59,7 @@ class Settings:
     llm_api_key: str
     llm_model: str
     ffmpeg_path: str
+    backend_media_base_url: str
 
     @property
     def has_advidai(self) -> bool:
@@ -67,6 +68,10 @@ class Settings:
     @property
     def has_llm(self) -> bool:
         return bool(self.llm_base_url and self.llm_api_key)
+
+    @property
+    def has_backend_media(self) -> bool:
+        return bool(self.backend_media_base_url)
 
 
 def settings() -> Settings:
@@ -88,6 +93,7 @@ def settings() -> Settings:
         llm_api_key=get("LLM_API_KEY"),
         llm_model=get("LLM_MODEL", "deepseek-chat"),
         ffmpeg_path=get("FFMPEG_PATH", "ffmpeg"),
+        backend_media_base_url=get("BACKEND_MEDIA_BASE_URL"),
     )
 
 
