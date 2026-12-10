@@ -155,18 +155,25 @@ docs/                 安装 / 运维 / 排错
 
 ## 推送到 GitHub
 
-仓库还没初始化 git（避免嵌进上层项目）。在 `content-auto-kit/` 里执行：
+仓库已在本地初始化并完成首次提交（`main` 分支），remote 指向
+`https://github.com/aishawn/content-auto-kit.git`。**只差最后一步 push**：
 
 ```bash
-git init
-git add .
-git commit -m "feat: content-auto-kit v0.1 — pipelines, review UI, client knowledge, n8n templates"
+cd content-auto-kit
+git push -u origin main
+```
+
+如果你在别的机器上重建，等价命令是：
+
+```bash
+git init && git add . && git commit -m "feat: content-auto-kit v0.1"
 git branch -M main
 git remote add origin https://github.com/aishawn/content-auto-kit.git
 git push -u origin main
 ```
 
 推送前确认 `.env` 没有被提交（`.gitignore` 已排除），也确认 `var/` 没进仓库。
+实拍素材不要进 Git：放到对象存储或本地目录，用绝对路径或 URL 在 manifest 里引用。
 
 ## 路线图
 
